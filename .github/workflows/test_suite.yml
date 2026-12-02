@@ -84,7 +84,7 @@ jobs:
 #    - run: npm run lint:markdown
 
   tests:
-    name: Meteor ${{ matrix.meteor }} tests
+    name: Meteor tests
     runs-on: ubuntu-latest
     steps:
 
@@ -124,16 +124,23 @@ jobs:
           restore-keys: |
             v1-meteor_build_cache-
 
+      - name: Read the project's locked Meteor release
+        id: project
+        run: |
+          release="$(sed -n 's/^METEOR@//p' .meteor/release)"
+          test -n "$release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
       - name: Setup meteor
         uses: meteorengineer/setup-meteor@v3
         with:
-          meteor-release: '2.2'
+          meteor-release: ${{ steps.project.outputs.release }}
 
       - name: Install NPM Dependencies
         run: meteor npm ci
 
       - name: Run Tests
-        run: sh ./test-wekan.sh -cv
+        run: bash ./test-wekan.sh -cv
 
       - name: Upload coverage
         uses: actions/upload-artifact@v7
